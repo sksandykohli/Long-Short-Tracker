@@ -1,0 +1,1061 @@
+  <!doctype html>
+  <html lang="hi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101522">
+    <title>Long / Short Trade Tracker</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101522;
+        --panel: #171e2d;
+        --panel-2: #1d2637;
+        --border: #2d384d;
+        --text: #f3f6fc;
+        --muted: #9ba8bc;
+        --green: #45d6a0;
+        --red: #ff7185;
+        --blue: #8b9dff;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-width: 320px;
+        background: radial-gradient(ellipse at 50% -30%, #25314c 0, var(--bg) 58%);
+        color: var(--text);
+      }
+      button, input, select { font: inherit; }
+      button { cursor: pointer; }
+      .page { width: min(1180px, calc(100% - 32px)); margin: 0 auto; padding: 38px 0 56px; }
+      .topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
+      .eyebrow { color: var(--blue); font-size: 12px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+      h1 { margin: 8px 0 7px; font-size: clamp(27px, 4vw, 38px); letter-spacing: -.04em; }
+      .subtitle, .muted { color: var(--muted); }
+      .subtitle { margin: 0; font-size: 14px; }
+      .local-badge { flex: none; padding: 9px 12px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: 12px; }
+      .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px; }
+      .card, .panel { border: 1px solid var(--border); border-radius: 16px; background: linear-gradient(145deg, rgba(29,38,55,.98), rgba(22,29,43,.98)); }
+      .card { padding: 19px; }
+      .card-label { color: var(--muted); font-size: 13px; }
+      .card-value { margin: 10px 0 6px; font-size: clamp(24px, 3vw, 31px); font-weight: 750; letter-spacing: -.035em; }
+      .card-note { color: var(--muted); font-size: 12px; }
+      .capital-fields { display: grid; gap: 10px; margin-top: 14px; }
+      .capital-field { display: grid; grid-template-columns: 1fr minmax(110px, 42%); align-items: center; gap: 10px; color: #bdc7d7; font-size: 12px; font-weight: 650; }
+      .capital-field input { width: 100%; min-height: 38px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; outline: none; background: #111827; color: var(--text); }
+      .capital-field input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(139,157,255,.13); }
+      .account-balance-label { margin-top: 17px; color: var(--muted); font-size: 12px; }
+      .account-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+      .account-setting label, .account-setting-label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 12px; }
+      .account-setting input { width: 100%; min-height: 38px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; outline: none; background: #111827; color: var(--text); }
+      .account-setting input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(139,157,255,.13); }
+      .account-setting-value { display: block; min-height: 38px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: #111827; color: var(--text); font-weight: 650; }
+      .accounts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px; }
+      .account { padding: 20px; }
+      .account-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+      .account-name { margin: 0; font-size: 17px; }
+      .pill { padding: 5px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .04em; }
+      .pill.long { color: var(--green); background: rgba(69,214,160,.12); }
+      .pill.short { color: var(--red); background: rgba(255,113,133,.12); }
+      .account-balance { margin: 19px 0 4px; font-size: 27px; font-weight: 750; letter-spacing: -.03em; }
+      .account-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; color: var(--muted); font-size: 12px; }
+      .account-meta strong { color: var(--text); font-weight: 650; }
+      .panel { padding: 22px; margin-bottom: 24px; }
+      .section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 19px; }
+      h2 { margin: 0 0 5px; font-size: 18px; }
+      .section-head p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+      .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .trade-common { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .leg-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 17px; border: 1px solid var(--border); border-radius: 12px; background: rgba(17,24,39,.56); }
+      .leg-fields h3 { grid-column: 1 / -1; margin: 0; font-size: 15px; }
+      .leg-fields .level-preview { grid-column: 1 / -1; }
+      .level-preview { padding: 13px; border: 1px solid var(--border); border-radius: 10px; background: #111827; }
+      .level-preview h3 { margin: 0 0 9px; font-size: 13px; }
+      .level-line { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; color: var(--muted); font-size: 12px; }
+      .level-line strong { color: var(--text); text-align: right; }
+      .pair-cell { min-width: 138px; }
+      .pair-cell .positive, .pair-cell .negative { font-weight: 700; }
+      .field label { display: block; margin-bottom: 7px; color: #bdc7d7; font-size: 12px; font-weight: 650; }
+      .field input, .field select, .filter {
+        width: 100%; min-height: 42px; padding: 0 11px; border: 1px solid var(--border);
+        border-radius: 9px; outline: none; background: #111827; color: var(--text);
+      }
+      .field input:focus, .field select:focus, .filter:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(139,157,255,.13); }
+      .field input::placeholder { color: #657187; }
+      .form-actions { display: flex; align-items: center; gap: 12px; margin-top: 17px; }
+      .primary, .danger, .delete-button {
+        border: 0; border-radius: 9px; font-weight: 700;
+      }
+      .primary { min-height: 42px; padding: 0 16px; background: var(--blue); color: #101522; }
+      .primary:hover { background: #a6b2ff; }
+      .form-message { min-height: 18px; color: var(--muted); font-size: 12px; }
+      .form-message.error { color: var(--red); }
+      .history-head { align-items: center; }
+      .history-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+      .secondary { min-height: 38px; padding: 0 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--panel-2); color: var(--text); font-size: 12px; font-weight: 700; }
+      .secondary:hover { border-color: var(--blue); }
+      .history-message { width: 100%; margin: -7px 0 12px; color: var(--muted); font-size: 12px; }
+      .history-message.error { color: var(--red); }
+      .filter { width: auto; min-width: 150px; }
+      .danger { min-height: 38px; padding: 0 12px; border: 1px solid rgba(255,113,133,.35); background: transparent; color: var(--red); font-size: 12px; }
+      .danger:hover, .delete-button:hover { background: rgba(255,113,133,.1); }
+      .table-wrap { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+      th { padding: 0 12px 11px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+      td { padding: 13px 12px; border-bottom: 1px solid rgba(45,56,77,.62); font-size: 13px; }
+      tbody tr:last-child td { border-bottom: 0; }
+      .coin { font-weight: 700; }
+      .subcell { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+      .positive { color: var(--green); }
+      .negative { color: var(--red); }
+      .result { padding: 4px 8px; border-radius: 999px; background: var(--panel-2); color: var(--muted); font-size: 11px; font-weight: 650; }
+      .status-pill { display: inline-block; padding: 5px 8px; border-radius: 999px; font-size: 11px; font-weight: 750; }
+      .status-pill.tp { background: rgba(69,214,160,.12); color: var(--green); }
+      .status-pill.sl { background: rgba(255,113,133,.12); color: var(--red); }
+      .status-pill.none { background: var(--panel-2); color: var(--muted); }
+      .pair-net-cell { min-width: 190px; background: rgba(17,24,39,.4); vertical-align: middle; }
+      .pair-net-value { font-weight: 750; }
+      .delete-button { padding: 6px 9px; background: transparent; color: var(--muted); font-size: 12px; }
+      .empty { padding: 33px 12px; color: var(--muted); text-align: center; font-size: 13px; }
+      .notice { display: none; margin: 0 0 18px; padding: 11px 14px; border: 1px solid rgba(255,113,133,.35); border-radius: 10px; color: var(--red); font-size: 13px; }
+      .footnote { margin: 3px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+      @media (max-width: 760px) {
+        .page { width: min(100% - 24px, 620px); padding-top: 25px; }
+        .cards { grid-template-columns: 1fr; gap: 10px; }
+        .card { padding: 16px; }
+        .card-value { margin: 6px 0 3px; }
+        .accounts { grid-template-columns: 1fr; }
+        .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .trade-common, .leg-fields { grid-template-columns: 1fr; }
+        .panel { padding: 17px; }
+        .history-head { align-items: flex-start; flex-direction: column; }
+        .history-tools { width: 100%; }
+        .filter { flex: 1; min-width: 0; }
+      }
+      @media (max-width: 420px) {
+        .topbar { flex-direction: column; }
+        .form-grid { grid-template-columns: 1fr; }
+        .form-actions { align-items: flex-start; flex-direction: column; }
+        .account-settings { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">Personal trading journal</div>
+          <h1>Long / Short Tracker</h1>
+          <p class="subtitle">Track LONG and SHORT trades for the same coin across both accounts.</p>
+        </div>
+        <span class="local-badge">● Data is saved in this browser</span>
+      </header>
+
+      <div id="storage-error" class="notice" role="alert"></div>
+
+      <section class="cards" aria-label="Overall performance">
+        <article class="card">
+          <div class="card-label">Combined current balance</div>
+          <div id="total-balance" class="card-value">₹0</div>
+          <div class="card-note">Starting balance + net P&amp;L from closed trades</div>
+          <div class="capital-fields" aria-label="Account starting amounts">
+            <label class="capital-field" for="main-capital">
+              <span>Main account amount (₹)</span>
+              <input id="main-capital" type="number" min="0" step="0.01" inputmode="decimal">
+            </label>
+            <label class="capital-field" for="recovery-capital">
+              <span>Recovery account amount (₹)</span>
+              <input id="recovery-capital" type="number" min="0" step="0.01" inputmode="decimal">
+            </label>
+          </div>
+          <div class="card-note">Starting amounts are saved in this browser. Existing trade P&amp;L is unchanged.</div>
+        </article>
+        <article class="card">
+          <div class="card-label">Total net P&amp;L</div>
+          <div id="total-pnl" class="card-value">₹0</div>
+          <div class="card-note">Combined realized profit or loss across both accounts</div>
+        </article>
+        <article class="card">
+          <div class="card-label">Trades · Wins · Losses</div>
+          <div id="trade-count" class="card-value">0 · 0 · 0</div>
+          <div class="card-note">Closed trades saved in this tracker</div>
+        </article>
+      </section>
+
+      <section id="accounts" class="accounts" aria-label="Account summaries"></section>
+
+      <section class="panel">
+        <div class="section-head">
+          <div>
+            <h2>Add a new paired trade</h2>
+            <p>A LONG and SHORT trade will be added for the same coin. Fixed profit and stop levels are calculated from the entry price at 1x.</p>
+          </div>
+        </div>
+        <form id="trade-form">
+          <div class="form-grid">
+            <div class="trade-common">
+              <div class="field">
+                <label for="coin">Coin / pair</label>
+                <input id="coin" name="coin" placeholder="e.g. BTC/USDT" maxlength="24" required>
+              </div>
+              <div class="field">
+                <label for="entry">Entry price for both trades</label>
+                <input id="entry" name="entry" type="number" min="0.00000001" step="any" placeholder="Entry price" required>
+              </div>
+              <div class="field">
+                <label for="exit-option">Exit option for both trades</label>
+                <select id="exit-option" name="exitOption" required>
+                  <option id="target-exit-option" value="target">Main account (LONG TP +90% / SHORT SL −90%)</option>
+                  <option id="stop-exit-option" value="stop">Recovery account (LONG SL −19% / SHORT TP +19%)</option>
+                </select>
+                <span id="exit-preview" class="subcell" aria-live="polite">Enter an entry price to see the exit price.</span>
+              </div>
+              <div class="field">
+                <label for="trade-date">Trade date</label>
+                <input id="trade-date" name="date" type="date" required>
+              </div>
+            </div>
+            <div class="leg-fields">
+              <h3><span class="positive">LONG · Main account</span></h3>
+              <div class="field">
+                <label for="long-amount">LONG amount (₹)</label>
+                <input id="long-amount" name="longAmount" type="number" min="0.01" step="0.01" placeholder="Auto-filled from account balance" required>
+                <span class="subcell">Auto-filled from the Main account's remaining balance</span>
+              </div>
+              <section class="level-preview" aria-label="LONG target and stop">
+                <div class="level-line"><span id="long-target-label">Profit target (+90%)</span><strong id="long-target-preview">Enter an entry price</strong></div>
+                <div class="level-line"><span id="long-stop-label">Stop loss (−19%)</span><strong id="long-stop-preview">Enter an entry price</strong></div>
+              </section>
+            </div>
+            <div class="leg-fields">
+              <h3><span class="negative">SHORT · Recovery account</span></h3>
+              <div class="field">
+                <label for="short-amount">SHORT amount (₹)</label>
+                <input id="short-amount" name="shortAmount" type="number" min="0.01" step="0.01" placeholder="Auto-filled from account balance" required>
+                <span class="subcell">Auto-filled from the Recovery account's remaining balance</span>
+              </div>
+              <section class="level-preview" aria-label="SHORT target and stop">
+                <div class="level-line"><span id="short-target-label">Profit target (+19%)</span><strong id="short-target-preview">Enter an entry price</strong></div>
+                <div class="level-line"><span id="short-stop-label">Stop loss (−90%)</span><strong id="short-stop-preview">Enter an entry price</strong></div>
+              </section>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="primary" type="submit">Save both trades</button>
+            <span id="form-message" class="form-message" aria-live="polite"></span>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="section-head history-head">
+          <div>
+            <h2>Trade history</h2>
+            <p>Each paired trade displays its LONG and SHORT legs on separate rows.</p>
+          </div>
+          <div class="history-tools">
+            <button id="export-excel" class="secondary" type="button">Download formatted Excel (.xls)</button>
+            <button id="import-excel" class="secondary" type="button">Upload Excel / CSV</button>
+            <input id="excel-file" type="file" accept=".xls,.csv,application/vnd.ms-excel,text/csv" hidden>
+            <button id="clear-history" class="danger" type="button">Clear history</button>
+          </div>
+        </div>
+        <p id="history-message" class="history-message" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date / coin</th>
+                <th>Side / account</th>
+                <th>Entry</th>
+                <th>Amount</th>
+                <th>Exit · P&amp;L</th>
+                <th>TP · SL</th>
+                <th>TP / SL status</th>
+                <th>Pair net P&amp;L</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="trade-list"></tbody>
+          </table>
+          <div id="empty-state" class="empty">No paired trades saved yet. Add a LONG + SHORT pair using the form above.</div>
+        </div>
+      </section>
+      <p class="footnote">Pair net P&amp;L = LONG P&amp;L + SHORT P&amp;L. Net and leg-by-leg breakdown appear once alongside the pair. TP/SL status compares the saved exit price with the fixed levels. Set actual orders separately on your exchange. This tracker is for record-keeping only and is not financial advice.</p>
+    </main>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const accounts = {
+          main: { name: "Main account", side: "LONG", capital: 7000, target: 90, stop: -19 },
+          recovery: { name: "Recovery account", side: "SHORT", capital: 20000, target: 19, stop: -90 }
+        };
+        const storageKey = "long-short-trade-tracker-v1";
+        const capitalStorageKey = "long-short-account-capitals-v1";
+        const targetSettingsStorageKey = "long-short-account-targets-v1";
+        const form = document.getElementById("trade-form");
+        const formMessage = document.getElementById("form-message");
+        const tradeList = document.getElementById("trade-list");
+        const emptyState = document.getElementById("empty-state");
+        const storageError = document.getElementById("storage-error");
+        let trades = [];
+
+        const money = (value) => new Intl.NumberFormat("en-IN", {
+          style: "currency", currency: "INR", maximumFractionDigits: 2
+        }).format(value);
+        const signed = (value, formatter) => `${value > 0 ? "+" : ""}${formatter(value)}`;
+        const escapeText = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[char]);
+        const pnlPercent = (trade) => {
+          const movement = trade.side === "LONG"
+            ? (trade.exit - trade.entry) / trade.entry
+            : (trade.entry - trade.exit) / trade.entry;
+          return movement * trade.leverage * 100;
+        };
+        const pnlAmount = (trade) => trade.amount * pnlPercent(trade) / 100;
+        const targetPrice = (side, entry, leverage, pnlTarget) =>
+          entry * (1 + (side === "LONG" ? 1 : -1) * pnlTarget / (100 * leverage));
+        const selectedExitPrice = (option, entry) => {
+          const longTarget = option === "target";
+          return targetPrice("LONG", entry, 1, longTarget ? accounts.main.target : accounts.main.stop);
+        };
+        const price = (value) => Number.isFinite(value)
+          ? new Intl.NumberFormat("en-IN", { maximumFractionDigits: 8 }).format(value)
+          : "N/A";
+        const groupedTrades = () => {
+          const pairs = new Map();
+          trades.forEach((trade, index) => {
+            const pairId = trade.pairId || `legacy-${trade.id || index}`;
+            let pair = pairs.get(pairId);
+            if (!pair) {
+              pair = { id: pairId, date: trade.date, coin: trade.coin, entry: trade.entry, legs: {} };
+              pairs.set(pairId, pair);
+            }
+            pair.legs[trade.side] = trade;
+          });
+          return [...pairs.values()];
+        };
+        const legResult = (trade) => {
+          const account = accounts[trade.account];
+          const percent = pnlPercent(trade);
+          const tolerance = 1e-8;
+          if (percent >= account.target - tolerance) return { label: "TP HIT", className: "tp" };
+          if (percent <= account.stop + tolerance) return { label: "SL HIT", className: "sl" };
+          return { label: "No TP / SL", className: "none" };
+        };
+
+        function showStorageError(message) {
+          storageError.textContent = message;
+          storageError.style.display = "block";
+        }
+
+        function saveTrades(nextTrades) {
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(nextTrades));
+          } catch (error) {
+            showStorageError(`Could not save trade: ${error.message}`);
+            return false;
+          }
+          trades = nextTrades;
+          return true;
+        }
+
+        const legacyCsvColumns = [
+          "Pair ID", "Account", "Side", "Coin", "Amount (INR)",
+          "Entry Price", "Exit Price", "Leverage", "Trade Date"
+        ];
+        const csvColumns = [
+          "Date / coin", "Side / account", "Entry", "Amount",
+          "Exit · P&L", "TP · SL", "TP / SL status", "Pair net P&L",
+          "Leverage", "Pair ID"
+        ];
+
+        function csvCell(value) {
+          return `"${String(value).replace(/"/g, '""')}"`;
+        }
+
+        function escapeHtml(value) {
+          return String(value).replace(/[&<>"']/g, (character) => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+          })[character]);
+        }
+
+        function exportExcel() {
+          const headers = [
+            "Date / coin", "Side / account", "Entry", "Amount",
+            "Exit · P&amp;L", "TP · SL", "TP / SL status", "Pair net P&amp;L"
+          ];
+          const rows = [];
+          for (const pair of groupedTrades().reverse()) {
+            const long = pair.legs.LONG;
+            const short = pair.legs.SHORT;
+            const net = (long ? pnlAmount(long) : 0) + (short ? pnlAmount(short) : 0);
+            const breakdown = `LONG ${signed(long ? pnlAmount(long) : 0, money)} · SHORT ${signed(short ? pnlAmount(short) : 0, money)}`;
+            const legs = [long, short].filter(Boolean);
+            legs.forEach((trade, index) => {
+              const account = accounts[trade.account];
+              const target = targetPrice(trade.side, trade.entry, trade.leverage, account.target);
+              const stop = targetPrice(trade.side, trade.entry, trade.leverage, account.stop);
+              const status = legResult(trade);
+              const cells = [
+                `<td data-field="date-coin" class="coin"><strong>${escapeHtml(pair.coin)}</strong><br>${escapeHtml(pair.date)}</td>`,
+                `<td data-field="side-account" class="${trade.side.toLowerCase()}"><strong>${trade.side}</strong><br>${escapeHtml(account.name)}</td>`,
+                `<td data-field="entry" class="number">${escapeHtml(price(trade.entry))}</td>`,
+                `<td data-field="amount" class="number">${escapeHtml(money(trade.amount))}</td>`,
+                `<td data-field="exit-pnl" class="number">${escapeHtml(price(trade.exit))}<br><span class="${pnlAmount(trade) >= 0 ? "positive" : "negative"}">${escapeHtml(signed(pnlAmount(trade), money))} · ${escapeHtml(signed(pnlPercent(trade), (value) => `${value.toFixed(2)}%`))}</span></td>`,
+                `<td data-field="levels"><span class="positive">TP ${escapeHtml(price(target))}</span><br><span class="negative">SL ${escapeHtml(price(stop))}</span></td>`,
+                `<td data-field="status" class="status-${status.className}">${status.label}</td>`
+              ];
+              if (index === 0) {
+                cells.push(`<td data-field="pair-net" class="pair-net ${net >= 0 ? "positive" : "negative"}" rowspan="${legs.length}"><strong>${escapeHtml(signed(net, money))}</strong><br><span>${escapeHtml(breakdown)}</span></td>`);
+              }
+              cells.push(`<td data-field="leverage" class="metadata">${trade.leverage}</td>`);
+              cells.push(`<td data-field="pair-id" class="metadata">${escapeHtml(pair.id)}</td>`);
+              rows.push(`<tr>${cells.join("")}</tr>`);
+            });
+          }
+          const headerCells = [
+            ...headers.map((header) => `<th>${header}</th>`),
+            '<th class="metadata">Leverage</th>',
+            '<th class="metadata">Pair ID</th>'
+          ].join("");
+          const content = `<!doctype html><html><head><meta charset="utf-8"><style>
+            body{font-family:Calibri,Arial,sans-serif;color:#243047}
+            table{border-collapse:collapse;font-size:11pt}
+            th,td{border:1px solid #cbd5e1;padding:8px 10px;vertical-align:middle;text-align:left}
+            th{background:#1d2637;color:#fff;font-weight:bold}
+            td{height:34px}
+            .coin{font-weight:bold}
+            .long{color:#138a62;font-weight:bold}
+            .short{color:#c44359;font-weight:bold}
+            .positive{color:#138a62}
+            .negative{color:#c44359}
+            .number{text-align:right}
+            .pair-net{font-weight:bold;background:#edf2fb}
+            .status-tp{color:#138a62;font-weight:bold}
+            .status-sl{color:#c44359;font-weight:bold}
+            .status-none{color:#68758a}
+            .metadata{display:none;mso-hide:all}
+          </style></head><body><table id="trade-history"><thead><tr>${headerCells}</tr></thead><tbody>${rows.join("")}</tbody></table></body></html>`;
+          const url = URL.createObjectURL(new Blob(["\uFEFF", content], { type: "application/vnd.ms-excel;charset=utf-8" }));
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `trade-history-${new Date().toISOString().slice(0, 10)}.xls`;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function parseCsv(content) {
+          const rows = [];
+          let row = [];
+          let value = "";
+          let quoted = false;
+          for (let index = 0; index < content.length; index += 1) {
+            const character = content[index];
+            if (quoted) {
+              if (character === '"' && content[index + 1] === '"') {
+                value += '"';
+                index += 1;
+              } else if (character === '"') {
+                quoted = false;
+              } else {
+                value += character;
+              }
+            } else if (character === '"' && value.length === 0) {
+              quoted = true;
+            } else if (character === '"') {
+              throw new Error("The CSV file contains an unexpected quote.");
+            } else if (character === ",") {
+              row.push(value);
+              value = "";
+            } else if (character === "\n" || character === "\r") {
+              row.push(value);
+              rows.push(row);
+              row = [];
+              value = "";
+              if (character === "\r" && content[index + 1] === "\n") index += 1;
+            } else {
+              value += character;
+            }
+          }
+          if (quoted) throw new Error("The CSV file contains an unfinished quoted value.");
+          if (value.length || row.length) {
+            row.push(value);
+            rows.push(row);
+          }
+          return rows.filter((cells) => cells.some((cell) => cell.trim() !== ""));
+        }
+
+        function parseTradeXls(content) {
+          const documentFromFile = new DOMParser().parseFromString(content, "text/html");
+          const table = documentFromFile.querySelector("#trade-history");
+          if (!table) throw new Error("The Excel file does not contain a trade history table exported by this tracker.");
+          const rows = [...table.querySelectorAll("tbody tr")];
+          const workbookTrades = rows.map((row, index) => {
+            const cells = new Map(
+              [...row.querySelectorAll("[data-field]")].map((cell) => [cell.dataset.field, cell])
+            );
+            const readCell = (field) => cells.get(field);
+            const readText = (field) => {
+              const cell = readCell(field);
+              if (!cell) throw new Error(`Excel row ${index + 2} is missing ${field}.`);
+              const copy = cell.cloneNode(true);
+              copy.querySelectorAll("br").forEach((breakElement) => breakElement.replaceWith(document.createTextNode("\n")));
+              return copy.textContent.trim();
+            };
+            const dateCoin = readText("date-coin").split(/\r?\n/);
+            const sideAccount = readText("side-account").split(/\r?\n/);
+            return [
+              readText("pair-id"),
+              sideAccount[0] === "LONG" ? "main" : sideAccount[0] === "SHORT" ? "recovery" : "",
+              sideAccount[0],
+              (dateCoin[0] || "").trim(),
+              readText("amount"),
+              readText("entry"),
+              readText("exit-pnl"),
+              readText("leverage"),
+              (dateCoin[1] || "").trim()
+            ];
+          });
+          return [legacyCsvColumns, ...workbookTrades];
+        }
+
+        function parseTradeCsv(content) {
+          const rows = parseCsv(content.replace(/^\uFEFF/, ""));
+          if (!rows.length) throw new Error("The CSV file is empty.");
+          const headers = rows[0].map((header) => header.trim().toLowerCase());
+          const displayFormat = csvColumns.every((header) => headers.includes(header.toLowerCase()));
+          const requiredColumns = displayFormat ? csvColumns : legacyCsvColumns;
+          const indexes = requiredColumns.map((header) => headers.indexOf(header.toLowerCase()));
+          if (indexes.some((index) => index < 0)) throw new Error(`Required columns: ${csvColumns.join(", ")}.`);
+          if (rows.length === 1) return [];
+
+          const column = (cells, name) => {
+            const index = headers.indexOf(name.toLowerCase());
+            return index < 0 ? "" : (cells[index] || "").trim();
+          };
+          const numberFromCell = (value, line, name) => {
+            const normalized = value.split(/\r?\n/, 1)[0].replace(/[₹,\s]/g, "");
+            const number = Number(normalized);
+            if (!Number.isFinite(number) || number <= 0) throw new Error(`CSV row ${line} has an invalid ${name}.`);
+            return number;
+          };
+
+          const importedPairs = new Map();
+          rows.slice(1).forEach((cells, rowIndex) => {
+            const line = rowIndex + 2;
+            if (cells.length > headers.length) throw new Error(`CSV row ${line} has more values than the header.`);
+            const values = indexes.map((columnIndex) => (cells[columnIndex] || "").trim());
+            let pairId;
+            let accountId;
+            let side;
+            let coin;
+            let amount;
+            let entry;
+            let exit;
+            let leverage;
+            let date;
+            if (displayFormat) {
+              const dateCoin = column(cells, "Date / coin").split(/\r?\n/);
+              const sideAccount = column(cells, "Side / account").split(/\r?\n/);
+              pairId = column(cells, "Pair ID");
+              coin = (dateCoin[0] || "").trim().toUpperCase();
+              date = (dateCoin[1] || "").trim();
+              side = (sideAccount[0] || "").trim();
+              accountId = side === "LONG" ? "main" : side === "SHORT" ? "recovery" : "";
+              amount = numberFromCell(column(cells, "Amount"), line, "amount");
+              entry = numberFromCell(column(cells, "Entry"), line, "entry price");
+              exit = numberFromCell(column(cells, "Exit · P&L"), line, "exit price");
+              leverage = numberFromCell(column(cells, "Leverage"), line, "leverage");
+            } else {
+              [pairId, accountId, side, coin, amount, entry, exit, leverage, date] = values;
+              coin = coin.toUpperCase();
+              amount = numberFromCell(amount, line, "amount");
+              entry = numberFromCell(entry, line, "entry price");
+              exit = numberFromCell(exit, line, "exit price");
+              leverage = numberFromCell(leverage, line, "leverage");
+            }
+            const parsedDate = new Date(`${date}T00:00:00Z`);
+            if (!pairId || !accounts[accountId] || !["LONG", "SHORT"].includes(side) ||
+                accounts[accountId].side !== side || !coin || coin.length > 24 ||
+                !Number.isFinite(amount) || amount <= 0 ||
+                !Number.isFinite(entry) || entry <= 0 ||
+                !Number.isFinite(exit) || exit <= 0 ||
+                !Number.isFinite(leverage) || leverage <= 0 ||
+                !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+                Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) {
+              throw new Error(`CSV row ${line} contains invalid trade data.`);
+            }
+            let pair = importedPairs.get(pairId);
+            if (!pair) {
+              pair = { coin, entry, date, legs: new Set() };
+              importedPairs.set(pairId, pair);
+            }
+            if (pair.coin !== coin || pair.entry !== entry || pair.date !== date || pair.legs.has(side)) {
+              throw new Error(`CSV row ${line} conflicts with another row in the same pair.`);
+            }
+            pair.legs.add(side);
+          });
+
+          const freshPairIds = new Map(
+            [...importedPairs.keys()].map((pairId) => [
+              pairId,
+              typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now()}-${Math.random()}-${pairId}`
+            ])
+          );
+          return rows.slice(1).map((cells, rowIndex) => {
+            const values = indexes.map((columnIndex) => (cells[columnIndex] || "").trim());
+            const sourcePairId = displayFormat ? column(cells, "Pair ID") : values[0];
+            const account = displayFormat
+              ? (column(cells, "Side / account").split(/\r?\n/)[0].trim() === "LONG" ? "main" : "recovery")
+              : values[1];
+            const side = displayFormat
+              ? column(cells, "Side / account").split(/\r?\n/)[0].trim()
+              : values[2];
+            const dateCoin = displayFormat ? column(cells, "Date / coin").split(/\r?\n/) : [];
+            const rawCoin = displayFormat ? (dateCoin[0] || "").trim() : values[3];
+            const rawAmount = displayFormat ? column(cells, "Amount") : values[4];
+            const rawEntry = displayFormat ? column(cells, "Entry") : values[5];
+            const rawExit = displayFormat ? column(cells, "Exit · P&L") : values[6];
+            const rawLeverage = displayFormat ? column(cells, "Leverage") : values[7];
+            const date = displayFormat ? (dateCoin[1] || "").trim() : values[8];
+            const pairId = freshPairIds.get(sourcePairId);
+            return {
+              id: `${pairId}-${side.toLowerCase()}-${rowIndex}`,
+              pairId,
+              account,
+              side,
+              coin: rawCoin.toUpperCase(),
+              amount: numberFromCell(rawAmount, rowIndex + 2, "amount"),
+              entry: numberFromCell(rawEntry, rowIndex + 2, "entry price"),
+              exit: numberFromCell(rawExit, rowIndex + 2, "exit price"),
+              leverage: numberFromCell(rawLeverage, rowIndex + 2, "leverage"),
+              date
+            };
+          });
+        }
+
+        function showHistoryMessage(message, isError = false) {
+          const messageElement = document.getElementById("history-message");
+          messageElement.textContent = message;
+          messageElement.classList.toggle("error", isError);
+        }
+
+        function loadTrades() {
+          try {
+            const stored = localStorage.getItem(storageKey);
+            if (!stored) return;
+            const parsed = JSON.parse(stored);
+            if (!Array.isArray(parsed)) throw new Error("The saved trade data has an invalid format.");
+            trades = parsed.filter((trade) =>
+              trade && accounts[trade.account] && ["LONG", "SHORT"].includes(trade.side) &&
+              Number.isFinite(trade.amount) && trade.amount > 0 &&
+              Number.isFinite(trade.entry) && trade.entry > 0 &&
+              Number.isFinite(trade.exit) && trade.exit > 0 &&
+              Number.isFinite(trade.leverage) && trade.leverage > 0 &&
+              typeof trade.coin === "string" && typeof trade.date === "string"
+            );
+          } catch (error) {
+            showStorageError(`Could not read saved history: ${error.message}`);
+          }
+        }
+
+        function loadAccountCapitals() {
+          try {
+            const stored = localStorage.getItem(capitalStorageKey);
+            if (!stored) return;
+            const parsed = JSON.parse(stored);
+            for (const id of Object.keys(accounts)) {
+              const capital = parsed[id];
+              if (!Number.isFinite(capital) || capital < 0) {
+                throw new Error(`The saved ${accounts[id].name} amount is invalid.`);
+              }
+            }
+            for (const id of Object.keys(accounts)) accounts[id].capital = parsed[id];
+          } catch (error) {
+            showStorageError(`Could not read saved account amounts: ${error.message}`);
+          }
+        }
+
+        function syncRecoveryTargets() {
+          accounts.recovery.target = Math.abs(accounts.main.stop);
+          accounts.recovery.stop = -accounts.main.target;
+        }
+
+        function loadAccountTargets() {
+          try {
+            const stored = localStorage.getItem(targetSettingsStorageKey);
+            if (!stored) {
+              syncRecoveryTargets();
+              return;
+            }
+            const parsed = JSON.parse(stored);
+            if (!Number.isFinite(parsed.target) || parsed.target <= 0 ||
+                !Number.isFinite(parsed.stop) || parsed.stop >= 0 || parsed.stop <= -100) {
+              throw new Error("The saved profit target or loss limit is invalid.");
+            }
+            accounts.main.target = parsed.target;
+            accounts.main.stop = parsed.stop;
+            if (parsed.recoveryTarget === undefined && parsed.recoveryStop === undefined) {
+              syncRecoveryTargets();
+              return;
+            }
+            if (!Number.isFinite(parsed.recoveryTarget) || parsed.recoveryTarget <= 0 ||
+                !Number.isFinite(parsed.recoveryStop) || parsed.recoveryStop >= 0 || parsed.recoveryStop <= -100) {
+              throw new Error("The saved recovery account profit target or loss limit is invalid.");
+            }
+            accounts.recovery.target = parsed.recoveryTarget;
+            accounts.recovery.stop = parsed.recoveryStop;
+          } catch (error) {
+            showStorageError(`Could not read saved profit and loss settings: ${error.message}`);
+            syncRecoveryTargets();
+          }
+        }
+
+        function updateAccountTargets(accountId) {
+          const targetInput = document.getElementById(`${accountId}-profit-target`);
+          const stopInput = document.getElementById(`${accountId}-loss-limit`);
+          const target = Number(targetInput.value);
+          const stop = Number(stopInput.value);
+          if (!Number.isFinite(target) || target <= 0 ||
+              !Number.isFinite(stop) || stop >= 0 || stop <= -100) {
+            showStorageError("Enter a profit target above 0% and a loss limit between 0% and -100%.");
+            targetInput.value = String(accounts[accountId].target);
+            stopInput.value = String(accounts[accountId].stop);
+            return;
+          }
+          try {
+            const settings = {
+              target: accounts.main.target,
+              stop: accounts.main.stop,
+              recoveryTarget: accounts.recovery.target,
+              recoveryStop: accounts.recovery.stop
+            };
+            settings[accountId === "main" ? "target" : "recoveryTarget"] = target;
+            settings[accountId === "main" ? "stop" : "recoveryStop"] = stop;
+            localStorage.setItem(targetSettingsStorageKey, JSON.stringify(settings));
+          } catch (error) {
+            showStorageError(`Could not save profit and loss settings: ${error.message}`);
+            targetInput.value = String(accounts[accountId].target);
+            stopInput.value = String(accounts[accountId].stop);
+            return;
+          }
+          accounts[accountId].target = target;
+          accounts[accountId].stop = stop;
+          render();
+          renderTargetPreview();
+        }
+
+        function updateAccountCapital(accountId, rawValue) {
+          const capital = Number(rawValue);
+          const input = document.getElementById(`${accountId}-capital`);
+          if (!Number.isFinite(capital) || capital < 0 || rawValue.trim() === "") {
+            showStorageError(`Enter a valid non-negative amount for the ${accounts[accountId].name}.`);
+            input.value = accounts[accountId].capital.toFixed(2);
+            return;
+          }
+          const nextCapitals = Object.fromEntries(
+            Object.entries(accounts).map(([id, account]) => [id, id === accountId ? capital : account.capital])
+          );
+          try {
+            localStorage.setItem(capitalStorageKey, JSON.stringify(nextCapitals));
+          } catch (error) {
+            showStorageError(`Could not save the ${accounts[accountId].name} amount: ${error.message}`);
+            input.value = accounts[accountId].capital.toFixed(2);
+            return;
+          }
+          accounts[accountId].capital = capital;
+          render();
+        }
+
+        function accountBalance(accountId) {
+          const account = accounts[accountId];
+          return account.capital + trades
+            .filter((trade) => trade.account === accountId)
+            .reduce((total, trade) => total + pnlAmount(trade), 0);
+        }
+
+        function fillAmountsFromBalances() {
+          document.getElementById("long-amount").value = Math.max(0, accountBalance("main")).toFixed(2);
+          document.getElementById("short-amount").value = Math.max(0, accountBalance("recovery")).toFixed(2);
+        }
+
+        function renderAccounts() {
+          const accountsElement = document.getElementById("accounts");
+          accountsElement.innerHTML = Object.entries(accounts).map(([id, account]) => {
+            const balance = accountBalance(id);
+            const net = balance - account.capital;
+            const sideClass = account.side.toLowerCase();
+            return `<article class="panel account">
+              <div class="account-head">
+                <h2 class="account-name">${account.name}</h2>
+                <span class="pill ${sideClass}">${account.side}</span>
+              </div>
+              <div class="account-balance-label">Current balance</div>
+              <div class="account-balance">${money(balance)}</div>
+              <div class="card-note">Starting balance ${money(account.capital)}</div>
+              <div class="account-meta">
+                <span>Net P&amp;L <strong class="${net >= 0 ? "positive" : "negative"}">${signed(net, money)}</strong></span>
+              </div>
+              <div class="account-settings">
+                ${id === "main" ? `
+                  <div class="account-setting">
+                    <label for="main-profit-target">Profit target (%)</label>
+                    <input id="main-profit-target" data-target-setting type="number" min="0.01" step="0.01" value="${account.target}" aria-label="Main account profit target percentage">
+                  </div>
+                  <div class="account-setting">
+                    <label for="main-loss-limit">Loss limit (%)</label>
+                    <input id="main-loss-limit" data-target-setting type="number" min="-99.99" max="-0.01" step="0.01" value="${account.stop}" aria-label="Main account loss limit percentage">
+                  </div>` : `
+                  <div class="account-setting">
+                    <label for="recovery-profit-target">Profit target (%)</label>
+                    <input id="recovery-profit-target" data-target-setting type="number" min="0.01" step="0.01" value="${account.target}" aria-label="Recovery account profit target percentage">
+                  </div>
+                  <div class="account-setting">
+                    <label for="recovery-loss-limit">Loss limit (%)</label>
+                    <input id="recovery-loss-limit" data-target-setting type="number" min="-99.99" max="-0.01" step="0.01" value="${account.stop}" aria-label="Recovery account loss limit percentage">
+                  </div>`}
+              </div>
+            </article>`;
+          }).join("");
+        }
+
+        function renderHistory() {
+          const visiblePairs = groupedTrades().reverse();
+          const renderLeg = (pair, trade, net, netBreakdown, pairRows, isFirstRow) => {
+            const account = accounts[trade.account];
+            const amount = pnlAmount(trade);
+            const pnlClass = amount >= 0 ? "positive" : "negative";
+            const target = targetPrice(trade.side, trade.entry, trade.leverage, account.target);
+            const stop = targetPrice(trade.side, trade.entry, trade.leverage, account.stop);
+            const status = legResult(trade);
+            const netClass = net >= 0 ? "positive" : "negative";
+            return `<tr data-pair="${escapeText(pair.id)}">
+              <td class="pair-cell"><span class="coin">${escapeText(pair.coin)}</span><span class="subcell">${escapeText(pair.date)}</span></td>
+              <td class="pair-cell"><span class="pill ${trade.side.toLowerCase()}">${trade.side}</span><span class="subcell">${account.name}</span></td>
+              <td class="pair-cell">${price(trade.entry)}</td>
+              <td class="pair-cell">${money(trade.amount)}</td>
+              <td class="pair-cell">${price(trade.exit)}<span class="subcell ${pnlClass}">${signed(amount, money)} · ${signed(pnlPercent(trade), (value) => `${value.toFixed(2)}%`)}</span></td>
+              <td class="pair-cell"><span class="positive">TP ${price(target)}</span><span class="subcell negative">SL ${price(stop)}</span></td>
+              <td><span class="status-pill ${status.className}">${status.label}</span></td>
+              ${isFirstRow ? `<td class="pair-net-cell ${netClass}" rowspan="${pairRows}"><span class="pair-net-value">${signed(net, money)}</span><span class="subcell">${netBreakdown}</span></td>
+              <td rowspan="${pairRows}"><button class="delete-button" type="button" data-delete="${escapeText(pair.id)}" aria-label="Delete ${escapeText(pair.coin)} pair">Delete pair</button></td>` : ""}
+            </tr>`;
+          };
+          tradeList.innerHTML = visiblePairs.map((pair) => {
+            const long = pair.legs.LONG;
+            const short = pair.legs.SHORT;
+            const net = (long ? pnlAmount(long) : 0) + (short ? pnlAmount(short) : 0);
+            const legs = [long, short].filter(Boolean);
+            const breakdown = `LONG ${signed(long ? pnlAmount(long) : 0, money)} · SHORT ${signed(short ? pnlAmount(short) : 0, money)}`;
+            return legs.map((trade, index) =>
+              renderLeg(pair, trade, net, breakdown, legs.length, index === 0)
+            ).join("");
+          }).join("");
+          emptyState.style.display = visiblePairs.length ? "none" : "block";
+        }
+
+        function renderSummary() {
+          const totalPnl = trades.reduce((total, trade) => total + pnlAmount(trade), 0);
+          const totalCapital = Object.values(accounts).reduce((total, account) => total + account.capital, 0);
+          const pairs = groupedTrades();
+          const wins = pairs.filter((pair) =>
+            (pair.legs.LONG ? pnlAmount(pair.legs.LONG) : 0) +
+            (pair.legs.SHORT ? pnlAmount(pair.legs.SHORT) : 0) > 0
+          ).length;
+          const losses = pairs.filter((pair) =>
+            (pair.legs.LONG ? pnlAmount(pair.legs.LONG) : 0) +
+            (pair.legs.SHORT ? pnlAmount(pair.legs.SHORT) : 0) < 0
+          ).length;
+          const pnlElement = document.getElementById("total-pnl");
+          pnlElement.textContent = signed(totalPnl, money);
+          pnlElement.className = `card-value ${totalPnl >= 0 ? "positive" : "negative"}`;
+          document.getElementById("total-balance").textContent = money(totalCapital + totalPnl);
+          document.getElementById("trade-count").textContent = `${pairs.length} · ${wins} · ${losses}`;
+        }
+
+        function render() {
+          document.getElementById("main-capital").value = accounts.main.capital.toFixed(2);
+          document.getElementById("recovery-capital").value = accounts.recovery.capital.toFixed(2);
+          renderSummary();
+          renderAccounts();
+          renderHistory();
+          fillAmountsFromBalances();
+        }
+
+        const today = new Date();
+        const todayString = [
+          today.getFullYear(),
+          String(today.getMonth() + 1).padStart(2, "0"),
+          String(today.getDate()).padStart(2, "0")
+        ].join("-");
+        document.getElementById("trade-date").value = todayString;
+
+        function renderTargetPreview() {
+          const entry = Number(form.elements.entry.value);
+          const exit = selectedExitPrice(document.getElementById("exit-option").value, entry);
+          document.getElementById("long-target-label").textContent = `Profit target (+${accounts.main.target}%)`;
+          document.getElementById("long-stop-label").textContent = `Stop loss (${accounts.main.stop}%)`;
+          document.getElementById("short-target-label").textContent = `Profit target (+${accounts.recovery.target}%)`;
+          document.getElementById("short-stop-label").textContent = `Stop loss (${accounts.recovery.stop}%)`;
+          document.getElementById("target-exit-option").textContent =
+            `Main account (LONG TP +${accounts.main.target}% / SHORT SL ${accounts.recovery.stop}%)`;
+          document.getElementById("stop-exit-option").textContent =
+            `Recovery account (LONG SL ${accounts.main.stop}% / SHORT TP +${accounts.recovery.target}%)`;
+          const values = [
+            ["long-target-preview", targetPrice("LONG", entry, 1, accounts.main.target)],
+            ["long-stop-preview", targetPrice("LONG", entry, 1, accounts.main.stop)],
+            ["short-target-preview", targetPrice("SHORT", entry, 1, accounts.recovery.target)],
+            ["short-stop-preview", targetPrice("SHORT", entry, 1, accounts.recovery.stop)]
+          ];
+          for (const [id, value] of values) {
+            document.getElementById(id).textContent =
+              entry > 0 && value > 0 && Number.isFinite(value) ? price(value) : "Enter a valid entry price";
+          }
+          document.getElementById("exit-preview").textContent =
+            entry > 0 && exit > 0 && Number.isFinite(exit)
+              ? `Exit price for both trades: ${price(exit)} (1x)`
+              : "Enter an entry price to see the exit price.";
+        }
+        form.addEventListener("input", renderTargetPreview);
+        renderTargetPreview();
+        document.getElementById("main-capital").addEventListener("change", (event) => {
+          updateAccountCapital("main", event.currentTarget.value);
+        });
+        document.getElementById("recovery-capital").addEventListener("change", (event) => {
+          updateAccountCapital("recovery", event.currentTarget.value);
+        });
+        document.getElementById("accounts").addEventListener("change", (event) => {
+          if (!event.target.matches("[data-target-setting]")) return;
+          updateAccountTargets(event.target.id.startsWith("recovery-") ? "recovery" : "main");
+        });
+
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          formMessage.textContent = "";
+          formMessage.className = "form-message";
+          const entry = Number(form.elements.entry.value);
+          const exitOption = document.getElementById("exit-option").value;
+          const exit = selectedExitPrice(exitOption, entry);
+          const longAmount = Number(form.elements.longAmount.value);
+          const shortAmount = Number(form.elements.shortAmount.value);
+          const coin = form.elements.coin.value.trim().toUpperCase();
+          const date = form.elements.date.value;
+          const levelsAreValid =
+            targetPrice("LONG", entry, 1, accounts.main.target) > 0 &&
+            targetPrice("LONG", entry, 1, accounts.main.stop) > 0 &&
+            targetPrice("SHORT", entry, 1, accounts.recovery.target) > 0 &&
+            targetPrice("SHORT", entry, 1, accounts.recovery.stop) > 0;
+          if (!coin || !Number.isFinite(entry) || entry <= 0 ||
+              !["target", "stop"].includes(exitOption) ||
+              !Number.isFinite(exit) || exit <= 0 ||
+              !Number.isFinite(longAmount) || longAmount <= 0 ||
+              !Number.isFinite(shortAmount) || shortAmount <= 0 ||
+              !levelsAreValid || !date) {
+            formMessage.textContent = "Enter a valid coin, entry price, exit option, and positive amounts for both trades.";
+            formMessage.classList.add("error");
+            return;
+          }
+
+          const pairId = typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+          const pair = [
+            {
+              id: `${pairId}-long`,
+              pairId,
+              account: "main",
+              side: "LONG",
+              coin,
+              amount: longAmount,
+              entry,
+              exit,
+              leverage: 1,
+              date
+            },
+            {
+              id: `${pairId}-short`,
+              pairId,
+              account: "recovery",
+              side: "SHORT",
+              coin,
+              amount: shortAmount,
+              entry,
+              exit,
+              leverage: 1,
+              date
+            }
+          ];
+          if (!saveTrades([...trades, ...pair])) return;
+          const net = pair.reduce((total, trade) => total + pnlAmount(trade), 0);
+          formMessage.textContent = `Both trades saved · net ${signed(net, money)}`;
+          form.reset();
+          document.getElementById("trade-date").value = todayString;
+          render();
+          renderTargetPreview();
+        });
+
+        tradeList.addEventListener("click", (event) => {
+          const button = event.target.closest("[data-delete]");
+          if (!button) return;
+          const pairId = button.dataset.delete;
+          if (!trades.some((trade) => (trade.pairId || `legacy-${trade.id}`) === pairId)) return;
+          if (!saveTrades(trades.filter((trade) => (trade.pairId || `legacy-${trade.id}`) !== pairId))) return;
+          render();
+        });
+
+        document.getElementById("clear-history").addEventListener("click", () => {
+          if (!trades.length || !window.confirm("Clear the complete trade history for both accounts?")) return;
+          if (saveTrades([])) render();
+        });
+
+        document.getElementById("export-excel").addEventListener("click", () => {
+          try {
+            exportExcel();
+            showHistoryMessage(`Downloaded a formatted Excel workbook with ${trades.length} trade rows.`);
+          } catch (error) {
+            showHistoryMessage(`Could not download the Excel workbook: ${error.message}`, true);
+          }
+        });
+
+        const excelFileInput = document.getElementById("excel-file");
+        document.getElementById("import-excel").addEventListener("click", () => excelFileInput.click());
+        excelFileInput.addEventListener("change", async () => {
+          const file = excelFileInput.files[0];
+          if (!file) return;
+          try {
+            const fileContent = await file.text();
+            const importedTrades = /^\s*(?:\uFEFF)?</.test(fileContent)
+              ? parseTradeCsv(parseTradeXls(fileContent).map((row) => row.map(csvCell).join(",")).join("\r\n"))
+              : parseTradeCsv(fileContent);
+            if (!importedTrades.length) {
+              showHistoryMessage("The selected file contains no trade rows.");
+              return;
+            }
+            if (!saveTrades([...trades, ...importedTrades])) {
+              showHistoryMessage("Could not save the imported trades. Existing history was not changed.", true);
+              return;
+            }
+            render();
+            showHistoryMessage(`Imported ${importedTrades.length} trade rows (${new Set(importedTrades.map((trade) => trade.pairId)).size} pairs). Existing history was kept.`);
+          } catch (error) {
+            showHistoryMessage(`Could not import the selected file: ${error.message}`, true);
+          } finally {
+            excelFileInput.value = "";
+          }
+        });
+
+        loadAccountCapitals();
+        loadAccountTargets();
+        loadTrades();
+        render();
+        renderTargetPreview();
+      })();
+    </script>
+  </body>
+  </html>
